@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Next Best Conversation (կոնցեպտի դեմո)</title>
+<style>
+:root{color-scheme:light;--blue:#0a64c8;--navy:#0e2464;--pale:#e7f0fa;--bg:#f3f5f8;--ink:#14181f;--soft:#5a6472;--line:#dde3ea;--ctrl:#929da9;--good:#0aac23;--warn:#fbb315}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,"Segoe UI","Noto Sans Armenian",Arial,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.w{max-width:1320px;margin:auto;padding:0 24px}
+header{background:#fff}
+.hd{display:flex;align-items:center;flex-wrap:wrap;gap:12px 32px;min-height:84px;padding-top:12px;padding-bottom:12px}
+.hd svg{display:block;height:46px;width:auto}
+nav{display:flex;flex-wrap:wrap;margin-left:auto}
+nav button{border:0;background:none;color:var(--blue);font-weight:600;padding:8px 4px;border-bottom:3px solid transparent}
+nav button+button{margin-left:30px;position:relative}
+nav button+button::before{content:"";position:absolute;left:-16px;top:11px;height:20px;border-left:1px solid #b9c5d3;transform:rotate(25deg)}
+nav button[aria-current=true]{color:var(--navy);border-color:var(--blue)}
+.hero{position:relative;overflow:hidden;background:#eaf1f9;padding:26px 0 28px}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .w{position:relative}
+h1{font-size:40px;line-height:1.1;margin:0 0 8px;color:var(--navy)}
+.hero p{margin:0;max-width:760px;font-size:18px}
+main{flex:1 0 auto;width:100%;padding-top:20px!important;padding-bottom:36px!important}
+h2{font-size:19px;margin:0 0 4px}h3{font-size:16px;margin:18px 0 6px}p{margin:0 0 10px}
+.soft{color:var(--soft)}.small{font-size:14px}
+.card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 14px rgba(14,36,100,.07)}
+.btn{border:0;background:var(--blue);color:#fff;font-weight:600;padding:10px 20px;border-radius:6px;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,0 100%)}
+.btn:hover{background:var(--navy)}
+.btn.alt{background:var(--pale);color:var(--blue)}.btn.alt:hover{background:#d3e4f7}
+.btn:focus-visible{clip-path:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin-bottom:18px}
+.bar b{font-size:21px;color:var(--navy);font-variant-numeric:tabular-nums}
+.today{display:grid;grid-template-columns:minmax(290px,1fr) minmax(340px,1.35fr) 310px;gap:18px;align-items:start}
+.list{padding:10px}
+.row{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px}
+.row:hover{background:var(--bg)}.row[aria-pressed=true]{background:var(--pale)}
+.chip{display:flex;align-items:center;gap:7px;font-size:14px;margin-top:2px}
+.chip i{font-style:normal;flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#dbe1e8}
+.chip.go i{background:var(--blue);color:#fff}.chip.call i{background:var(--warn)}.chip.done i{background:var(--good)}
+.cand{border-top:1px solid var(--line);padding:12px 0}
+.cand.win{border:2px solid var(--blue);border-radius:10px;padding:12px 14px;margin:8px 0}
+.cand .t{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.cand .t span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:8px;background:var(--pale);border-radius:0 4px 4px 0;margin:7px 0}
+.meter div{height:100%;border-radius:0 4px 4px 0;background:var(--blue)}
+.off .meter div{background:var(--ctrl)}.off .t{color:var(--soft)}
+.verdict{background:var(--pale);border-radius:8px;padding:12px 14px;margin-top:10px}
+.seg{display:flex;background:var(--pale);border-radius:8px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;border-radius:6px;padding:7px 4px;color:var(--blue);font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.phone{background:var(--navy);border-radius:34px;padding:10px;width:290px;margin:auto}
+.screen{background:linear-gradient(#dcebf9,#f3f5f8);border-radius:26px;min-height:430px;padding:16px 13px}
+.time{text-align:center;font-size:34px;font-weight:300;padding:14px 0 18px}
+.push{background:#fff;border-radius:14px;padding:14px;font-size:15px}
+.push .btn,.agent .btn{width:100%;margin-top:8px}
+.from{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--soft);margin-bottom:6px}.from svg{width:18px;height:18px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.rule{padding:12px 0;border-top:1px solid var(--line)}
+.rule label{display:flex;justify-content:space-between;gap:16px}.rule output{font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.sw{display:flex;gap:10px;align-items:center;margin:10px 0}.sw input{width:18px;height:18px;accent-color:var(--blue);flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:8px 0 14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;background:var(--c)}
+.b{display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:center;padding:1px 0}
+.b .f{height:22px;border-radius:0 4px 4px 0;background:var(--c)}.b:hover .f{opacity:.8}.track{border-left:1px solid var(--soft)}
+#tip{position:fixed;pointer-events:none;background:var(--navy);color:#fff;padding:6px 10px;border-radius:6px;font-size:14px;display:none;max-width:260px;z-index:5}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:7px 8px;border-top:1px solid var(--line)}
+.calc label{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:6px 0}
+.calc input{width:120px;padding:7px 9px;border:1px solid #8a96a5;border-radius:6px;background:#fff;text-align:right}
+.big{font-size:30px;font-weight:700;line-height:1.2;color:var(--navy)}
+.vs li,.plain li{margin:7px 0}.vs ul,.plain{padding-left:20px;margin:8px 0 0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:12px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;border-top:3px solid var(--blue);padding-top:10px}.steps li::before{content:counter(s);font-weight:700;font-size:22px;color:var(--navy);display:block}
+.fn{display:grid;grid-template-columns:minmax(150px,230px) 1fr 84px;gap:12px;align-items:center;padding:7px 0}
+.fn .f{height:22px;min-width:3px;background:var(--blue);border-radius:0 4px 4px 0}.fn b{text-align:right;font-variant-numeric:tabular-nums}
+.out{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:18px}
+.stack{display:grid;gap:18px}.nextp{display:flex;justify-content:flex-end;margin-top:20px}
+.topline{border-bottom:1px solid var(--line)}.topline .w{display:flex;justify-content:flex-end;align-items:center;gap:22px;min-height:44px;flex-wrap:wrap}
+.topline button{border:0;background:none;color:var(--blue);font-size:14px;font-weight:600;padding:6px 4px}#auth{display:flex;gap:16px;align-items:center}
+.langs{display:flex;gap:6px}.langs button{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px}.langs button[aria-pressed=true]{background:var(--pale);color:var(--navy)}
+.langs svg{width:24px;height:16px;border-radius:2px;box-shadow:0 0 0 1px var(--line)}
+.login{max-width:430px;margin:12px auto}.fld{display:block;margin:12px 0}.fld input,.fld select,.num{display:block;width:100%;margin-top:4px;padding:9px 11px;border:1px solid #8a96a5;border-radius:6px;background:#fff;font:inherit;color:inherit}
+.err{color:#b3261e;min-height:24px;margin:6px 0}.adm{display:grid;grid-template-columns:minmax(290px,1fr) 2fr;gap:18px;align-items:start}
+.perm{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:end}
+.case{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:20px;padding:16px 0;border-top:1px solid var(--line)}.chead{border:0;padding:0 0 10px;color:var(--soft);font-size:14px;font-weight:600}
+.was,.now{display:flex;gap:10px}.was i,.now i{font-style:normal;font-weight:700}.was{color:var(--soft)}.now i{color:var(--blue)}
+.brg{display:grid;grid-template-columns:300px 1fr 1.15fr;gap:18px;align-items:start}.hintbox.on{border-top:4px solid var(--blue)}.btn:disabled{background:#dbe1e8;color:#5a6472;cursor:default}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:14px 0}
+footer{background:var(--navy);color:#fff;padding:18px 0;font-size:14px}
+@media(max-width:1120px){.brg{grid-template-columns:1fr 1fr}.today{grid-template-columns:1fr 1fr}.facts,.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.chead{display:none!important}.case{gap:8px!important}.today,.cols,.out,.brg,.case,.adm,.perm,.two{grid-template-columns:1fr}.fn{grid-template-columns:120px 1fr 70px}nav{margin:0}nav button+button{margin-left:26px}nav button+button::before{left:-14px}h1{font-size:31px}.w{padding:0 16px}}
+</style>
+</head>
+<body>
+<header><div class="topline"><div class="w"><div id="auth"></div><div class="langs" role="group" aria-label="Լեզու"><button data-lang="hy" aria-label="Հայերեն"><svg viewBox="0 0 24 16"><path fill="#d90012" d="M0 0h24v5.4H0z"/><path fill="#0033a0" d="M0 5.3h24v5.4H0z"/><path fill="#f2a800" d="M0 10.6h24V16H0z"/></svg>HY</button><button data-lang="ru" aria-label="Русский"><svg viewBox="0 0 24 16"><path fill="#fff" d="M0 0h24v5.4H0z"/><path fill="#0039a6" d="M0 5.3h24v5.4H0z"/><path fill="#d52b1e" d="M0 10.6h24V16H0z"/></svg>RU</button><button data-lang="en" aria-label="English"><svg viewBox="0 0 60 40"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3.5" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/></svg>EN</button></div></div></div><div class="w hd"><svg role="img" aria-label="Next Best Conversation" width="292" height="50" viewBox="0 0 292 50"><path fill="#0a64c8" d="M10 3h30a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H25l-11 9v-9h-4a8 8 0 0 1-8-8V11a8 8 0 0 1 8-8z"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M14 21h20M27 13l8 8-8 8"/><text x="60" y="32" font-family="Roboto,Segoe UI,Arial,sans-serif" font-size="20" font-weight="700" fill="#0e2464">Next Best Conversation</text></svg>
+<nav aria-label="Բաժիններ"><button data-tab="problem">Խնդիրը</button><button data-tab="idea">Գաղափարը</button><button data-tab="day">Մեկ օր</button><button data-tab="branch">Մասնաճյուղ</button><button data-tab="today">Օրինակներ</button><button data-tab="rules">Կանոններ</button><button data-tab="results">Արդյունք</button><button data-tab="pilot">Pilot</button></nav></div></header>
+<div class="hero"><svg viewBox="0 0 1366 220" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H900C980 10 990 60 1070 62S1180 90 1150 160 1010 200 900 220H0Z" fill="#cfe4f5"/><path d="M0 0H420C520 40 440 120 560 160S610 220 600 220H0Z" fill="#dfeaf8"/></svg>
+<div class="w"><h1 id="ttl"></h1><p id="sub"></p></div></div>
+<main id="app" class="w"></main>
+<footer><div class="w">Ներքին կոնցեպտի դեմո։ Բանկի պաշտոնական էջ չէ, հաճախորդներն ու թվերը մտացածին են։</div></footer>
+<div id="tip"></div>
+<script>
+const MARK=`<svg aria-hidden="true" viewBox="-6 -5 62 62"><path fill="#0a64c8" d="M10 3h30a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H25l-11 9v-9h-4a8 8 0 0 1-8-8V11a8 8 0 0 1 8-8z"/><path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M14 21h20M27 13l8 8-8 8"/></svg>`;
+const $=s=>document.querySelector(s);
+const sp=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' '),amd=n=>sp(n)+' ֏';
+// p՝ արձագանքի հավանականություն, need՝ օգուտ հաճախորդին, value՝ օգուտ բանկին (0-100)
+const T={
+ pay:{name:'Վճարման հիշեցում',service:true,ev:c=>c.n>0?`Վճարումն ուշացել է ${c.n} օր`:c.n?`Վճարման օրը ${-c.n} օրից է`:'Վճարման օրն այսօր է',msg:c=>`${amd(c.sum)} վճար${c.n>0?`ումն ուշացել է ${c.n} օր`:c.n?`ման օրը ${-c.n} օրից է`:'ման օրն այսօր է'}։ Կարող եք վճարել հիմա։`,yes:'Վճարել հիմա',no:'Հիշեցնել ավելի ուշ',say:'Պարզեք՝ արդյոք դժվարություն կա, և առաջարկեք հարմար օր։'},
+ help:{name:'Քարտի խնդրի լուծում',service:true,ev:()=>'Քարտով վճարումը 2 անգամ մերժվել է',msg:()=>'Նկատեցինք, որ քարտով վճարումը չի ստացվել։ Օգնե՞նք լուծել։',yes:'Այո, օգնեք',no:'Արդեն լուծված է',say:'Սկսեք խնդրի լուծումից։ Այսօր ոչինչ մի՛ վաճառեք։'},
+ dep:{name:'Ավանդի երկարաձգում',ev:c=>`${amd(c.sum)} ավանդն ավարտվում է ${c.n?c.n+' օրից':'այսօր'}`,msg:c=>`Ձեր ավանդն ավարտվում է ${c.n?c.n+' օրից':'այսօր'}։ Ցանկանո՞ւմ եք երկարաձգել։`,yes:'Տեսնել պայմանները',no:'Ոչ հիմա',say:'Հարցրեք՝ ինչի համար է խնայում, հետո ներկայացրեք ժամկետները։'},
+ refi:{name:'Վերաֆինանսավորում',credit:true,ev:()=>'Ամեն ամիս վարկ է մարում այլ բանկում',msg:()=>'Գուցե հնարավոր է թեթևացնել ձեր ամսական վճարը։ Ստուգե՞նք։',yes:'Ստուգել',no:'Ոչ հիմա',say:'Հարցրեք ընթացիկ վճարի մասին։ Վերջնական որոշումը տալիս է վարկային համակարգը։'},
+ limit:{name:'Քարտի սահմանաչափ',credit:true,ev:()=>'Աշխատավարձն աճել է վերջին 3 ամսում',msg:()=>'Կարող եք դիմել քարտի ավելի բարձր սահմանաչափի համար։',yes:'Դիմել',no:'Ոչ հիմա',say:'Ճշտեք՝ արդյոք ընթացիկ սահմանաչափը բավարարում է։'},
+ travel:{name:'Ճամփորդական փաթեթ',ev:()=>'Ավիատոմս է գնել',msg:()=>'Ճամփորդությո՞ւն եք պլանավորում։ Տեսեք՝ ինչ կարող է պետք գալ ճանապարհին։',yes:'Տեսնել',no:'Ոչ հիմա',say:'Հարցրեք՝ ուր է մեկնում, հետո առաջարկեք արտարժույթ և ապահովագրություն։'},
+ save:{name:'Խնայողության սկիզբ',ev:c=>`Հաշվին ազատ մնում է ${amd(c.sum)}`,msg:()=>'Ձեր հաշվի ազատ գումարը կարող է եկամուտ բերել։ Ցույց տա՞նք տարբերակները։',yes:'Տեսնել տարբերակները',no:'Ոչ հիմա',say:'Հարցրեք՝ երբ կարող է պետք գալ գումարը։'}};
+const v=(k,p,need,value,x={})=>({k,p,need,value,...x});
+const fresh=()=>[
+ {id:1,name:'Անի Սարգսյան',ch:'app',ok:true,last:20,cv:[v('dep',60,70,65,{sum:3e6,n:10}),v('limit',35,45,95)]},
+ {id:2,name:'Կարեն Պետրոսյան',ch:'app',ok:true,last:10,cv:[v('pay',65,90,60,{sum:85000,n:3}),v('dep',50,65,60,{sum:2e6,n:9}),v('refi',55,80,85)]},
+ {id:3,name:'Մարիամ Հակոբյան',ch:'app',ok:true,last:12,cv:[v('help',80,95,20),v('save',55,60,55,{sum:18e5})]},
+ {id:4,name:'Դավիթ Գրիգորյան',ch:'app',ok:true,last:28,cv:[v('refi',45,80,85),v('travel',70,60,30)]},
+ {id:5,name:'Սոնա Մկրտչյան',ch:'staff',ok:true,last:15,cv:[v('dep',65,75,95,{sum:12e6,n:6}),v('travel',50,55,30)]},
+ {id:6,name:'Գոռ Ավետիսյան',ch:'app',ok:true,last:1,cv:[v('travel',75,70,30)]},
+ {id:7,name:'Լիլիթ Մանուկյան',ch:'app',ok:false,last:40,cv:[v('save',60,65,60,{sum:25e5})]},
+ {id:8,name:'Նարե Խաչատրյան',ch:'app',ok:true,last:21,cv:[v('pay',85,75,40,{sum:45000,n:-2}),v('limit',50,50,70)]},
+ {id:9,name:'Արամ Վարդանյան',ch:'app',ok:true,last:15,cv:[v('save',20,35,25,{sum:9e4})]}];
+const D={p:40,need:35,value:25,min:40,gap:3,service:true,credit:true};
+let S={tab:'problem',sel:2,view:null,day:1,rules:{...D},clients:fresh(),sent:0,yes:0,no:0};
+const score=(c,R)=>{const w=R.p+R.need+R.value;return w?Math.round((c.p*R.p+c.need*R.need+c.value*R.value)/w):0};
+function decide(c,R=S.rules){
+ if(c.done)return{kind:'done',title:c.done,list:[]};
+ const late=c.cv.some(x=>x.k==='pay'&&x.n>0);
+ const list=c.cv.map(x=>{const t=T[x.k],s=score(x,R);let why='';
+  if(x.wait>0)why=`Հաճախորդն ասել է «ոչ հիմա», սպասում ենք ${x.wait} օր`;
+  else if(t.service)why=c.last<Math.min(2,R.gap)?'Երեկ արդեն գրել ենք, այսօր չենք կրկնում':'';
+  else if(!c.ok)why='Համաձայնություն չկա առաջարկներ ստանալու համար';
+  else if(R.credit&&t.credit&&late)why='Ուշացում ունի, վարկային առաջարկ չենք անում';
+  else if(c.last<R.gap)why=`Վերջին շփումը՝ ${c.last} օր առաջ, պետք է առնվազն ${R.gap}`;
+  else if(s<R.min)why=`Միավորը ցածր է շեմից (${R.min}), ավելի լավ է լռել`;
+  return{x,t,s,why,low:why.startsWith('Միավորը')}}).sort((a,b)=>(!!a.why-!!b.why)||(R.service?(!!b.t.service-!!a.t.service):0)||b.s-a.s);
+ const win=list.find(l=>!l.why);
+ if(!win)return{kind:'none',title:list.length?'Այսօր չենք անհանգստացնում':'Նոր իրադարձություն չկա',list};
+ const staff=c.ch==='staff'||(win.x.k==='pay'&&win.x.n>=5);
+ return{kind:staff?'call':'go',title:win.t.name,list,win,staff};
+}
+const ic={go:'➤',call:'☎',done:'✓',none:'–'};
+const chip=d=>`<span class="chip ${d.kind}"><i aria-hidden="true">${ic[d.kind]}</i>${d.title}</span>`;
+const count=()=>{const k={go:0,call:0,none:0,done:0};S.clients.forEach(c=>k[decide(c).kind]++);return k};
+function screen(c,d){
+ const first=c.name.split(' ')[0],view=S.view||(d.staff?'staff':'app');
+ const seg=`<div class="seg" role="group" aria-label="Ալիք"><button data-view="app" aria-pressed="${view==='app'}">Հավելված</button><button data-view="staff" aria-pressed="${view==='staff'}">Աշխատակցի էկրան</button></div>`;
+ const w=d.win,btn=w&&`<button class="btn" data-act="yes">${w.t.yes}</button><button class="btn alt" data-act="no">${w.t.no}</button>`;
+ if(view==='app'){let b='<p class="soft small" style="text-align:center">Այսօր հաղորդագրություն չկա</p>';
+  if(w)b=d.staff?'<p class="soft small" style="text-align:center">Այս դեպքում խոսում է աշխատակիցը</p>':`<div class="push"><div class="from">${MARK} <span>NBC</span></div><p><b>${first}</b><br>${w.t.msg(w.x)}</p>${btn}</div>`;
+  if(d.kind==='done')b=`<div class="push"><div class="from">${MARK} <span>NBC</span></div><span>${d.title}</span><span>։ Շնորհակալություն։</span></div>`;
+  return seg+`<div class="phone"><div class="screen"><div class="time">10:00</div>${b}</div></div>`}
+ return seg+`<div class="card agent"><h2>${c.name}</h2>${w?`<p class="soft small">Խոսելու թեման</p><p><b>${w.t.name}</b></p><p class="soft small" style="margin:0">Պատճառը</p><p>${w.t.ev(w.x)}</p><p class="soft small" style="margin:0">Ինչպես սկսել</p><p>${w.t.say}</p><button class="btn" data-act="yes">Հաճախորդը համաձայն է</button><button class="btn alt" data-act="no">Ոչ հիմա</button>`:`<p style="margin:0"><span>${d.title}</span><span>։${d.kind==='none'?' Սպասարկեք ըստ հաճախորդի հարցի։':''}</span></p>`}</div>`;
+}
+function today(){const k=count(),c=S.clients.find(x=>x.id===S.sel),d=decide(c);
+ return `<div class="card bar"><div>Օր <b>${S.day}</b></div><div>Հավելվածով <b>${k.go}</b></div><div>Աշխատակցի միջոցով <b>${k.call}</b></div><div>Համաձայնել են <b>${S.yes}</b></div><div>Ոչ հիմա <b>${S.no}</b></div><div style="margin-left:auto;display:flex;gap:10px"><button class="btn alt" data-act="reset">Սկսել նորից</button><button class="btn" data-act="next">Հաջորդ օրը</button></div></div>
+ <div class="today"><section class="card list"><div style="padding:8px 12px"><h2>Հաճախորդներ</h2><p class="soft small" style="margin:0">Ամեն մեկի համար ընտրված է մեկ զրույց</p></div>${S.clients.map(x=>`<button class="row" data-sel="${x.id}" aria-pressed="${x.id===S.sel}"><b>${x.name}</b>${chip(decide(x))}</button>`).join('')}</section>
+ <section class="card"><h2>Ինչպես ընտրվեց զրույցը</h2><p class="soft"><span>${c.name}</span>. <span>${d.list.length?`հնարավոր զրույց՝ ${d.list.length}`:'այսօր ընտրելու բան չկա'}</span></p>
+ ${d.list.map(l=>{const win=l===d.win;return `<div class="cand ${win?'win':'off'}"><div class="t"><span>${win?'✓ ':''}<span>${l.t.name}</span></span><span>${l.s} միավոր</span></div><div class="meter" aria-hidden="true"><div style="width:${l.s}%"></div></div><div class="small">${l.t.ev(l.x)}</div><div class="small soft">Հավանականություն ${l.x.p} · Օգուտ հաճախորդին ${l.x.need} · Օգուտ բանկին ${l.x.value}</div>${win?`<div class="small"><b>${S.rules.service&&l.t.service?'Ծառայողական զրույցն առաջնահերթ է':'Ամենաբարձր միավորը թույլատրելիների մեջ'}</b></div>`:`<div class="small">✕ <span>${l.why||(S.rules.service&&d.win.t.service&&!l.t.service?'Նախ լուծում ենք հաճախորդի հարցը':'Մյուս զրույցն ավելի հարմար է')}</span></div>`}</div>`}).join('')}
+ ${d.win?'':`<div class="verdict">${chip(d)}</div>`}</section>
+ <section>${screen(c,d)}</section></div>`}
+const rg=(k,l,a,b,u='')=>`<div class="rule"><label for="r-${k}"><span>${l}</span><output>${S.rules[k]}${u}</output></label><input type="range" id="r-${k}" data-rule="${k}" data-u="${u}" min="${a}" max="${b}" value="${S.rules[k]}"></div>`;
+const sw=(k,l)=>`<label class="sw"><input type="checkbox" data-switch="${k}" ${S.rules[k]?'checked':''}>${l}</label>`;
+const effect=()=>`<h2>Այսօրվա ընտրությունն այս կանոններով</h2><table><tr><th>Հաճախորդ</th><th>Զրույց</th></tr>${S.clients.map(c=>{const d=decide(c),o=decide(c,D);return `<tr><td>${c.name}</td><td>${chip(d)}${d.title!==o.title?`<b class="small">Փոխվել է։ Սկզբում՝ <span>${o.title}</span></b>`:''}</td></tr>`}).join('')}</table>`;
+const rules=()=>`<div class="cols"><div style="display:grid;gap:18px"><section class="card"><h2>Ի՞նչն է ավելի կարևոր</h2><p class="soft small">Կշիռները որոշում են, թե որ զրույցը կհաղթի</p>${rg('p','Արձագանքի հավանականություն',0,100)}${rg('need','Օգուտ հաճախորդին',0,100)}${rg('value','Օգուտ բանկին',0,100)}</section>
+ <section class="card"><h2>Սահմանափակումներ</h2>${rg('min','Նվազագույն միավոր, որից ցածր լռում ենք',0,90)}${rg('gap','Առաջարկների միջև առնվազն',1,14,' օր')}${sw('service','Նախ լուծել հաճախորդի հարցը, հետո առաջարկել')}${sw('credit','Ուշացում ունեցողին վարկային առաջարկ չանել')}<p class="small soft" style="margin:0">Առանց համաձայնության առաջարկ երբեք չի գնում։ Այս կանոնը չի անջատվում։</p></section></div>
+ <div class="stack"><section class="card" id="bulk" aria-live="polite">${bulk()}</section><section class="card" id="effect">${effect()}</section></div></div>`;
+const pilot=[['Ավանդը երկարաձգել են',52,58],['Գումարը մնացել է բանկում',60,65]];
+let calc={n:1000,a:60,b:65};
+const calcOut=()=>{const x=calc.n*(calc.b-calc.a)/100;return `<p class="soft small" style="margin:0">Բանկում լրացուցիչ մնացող գումար, ամսական</p><div class="big">${(+x.toFixed(1)).toString().replace(/\B(?<!\.\d*)(?=(\d{3})+(?!\d))/g,' ')} մլն ֏</div>`};
+const inp=(k,l)=>`<label><span>${l}</span><input type="number" min="0" data-calc="${k}" value="${calc[k]}"></label>`;
+function results(){const bar=(n,x,c,g)=>`<div class="b" data-tip="${n}|${g}|${x}%"><div class="track"><div class="f" style="width:${x}%;--c:var(${c})"></div></div><span>${x}%</span></div>`;
+ return `<section class="card" style="margin-bottom:18px"><h2>Ով է սա արել. Commonwealth Bank, Ավստրալիա</h2><div class="facts"><div><div class="big">50 մլն</div>զրույց աշխատակիցների միջոցով</div><div><div class="big">20 մլն</div>հուշում օրական</div><div><div class="big">18</div>միացված ալիք</div><div><div class="big">+12</div>առավելություն NPS-ով մրցակիցների նկատմամբ</div></div><p class="small soft" style="margin:0">Թվերը հրապարակել են բանկը և վենդորը, անկախ աուդիտ չենք գտել։ Աղբյուրներ՝ <a href="https://www.pega.com/node/65911" target="_blank" rel="noopener">Pega case study</a>, <a href="https://www.itnews.com.au/news/cba-system-suggests-20m-customer-conversations-a-day-493688" target="_blank" rel="noopener">iTnews, 2018</a></p></section>
+ <div class="cols"><section class="card"><h2>Ինչպես կչափենք pilot-ը</h2><p class="soft small">Ավարտվող ավանդ ունեցողներին պատահականությամբ բաժանում ենք երկու խմբի։ Թվերը մտացածին են։</p><div class="legend"><span style="--c:var(--ctrl)">Առանց հաղորդագրության</span><span style="--c:var(--blue)">Հաղորդագրությամբ</span></div>
+ ${pilot.map(([n,a,b])=>`<div style="margin-bottom:18px"><div>${n}</div>${bar(n,a,'--ctrl','առանց հաղորդագրության')}${bar(n,b,'--blue','հաղորդագրությամբ')}</div>`).join('')}
+ <details><summary>Տեսնել աղյուսակով</summary><table><tr><th>Ցուցանիշ</th><th>Առանց</th><th>Հաղորդագրությամբ</th><th>Տարբերություն</th></tr>${pilot.map(([n,a,b])=>`<tr><td>${n}</td><td>${a}%</td><td>${b}%</td><td>+${b-a} կետ</td></tr>`).join('')}</table></details></section>
+ <section class="card calc"><h2>Հաշվիչ՝ բանկի իրական թվերի համար</h2><p class="soft small">Հիմա դրված են օրինակներ, փոխարինեք իրականով</p>${inp('n','Ժամկետը լրացող ավանդներ ամսական, մլն ֏')}${inp('a','Հիմա մնում է բանկում, %')}${inp('b','Կմնա հաղորդագրության դեպքում, %')}<div id="calcOut" class="verdict" aria-live="polite">${calcOut()}</div></section></div>`}
+
+// 200,000 մտացածին հաճախորդ, նույն decide() շարժիչով, ինչ օրինակներում
+const N=200000;let POP=null,cap=200;
+const EV=[['pay',.02,65,80,50],['help',.003,80,95,20],['dep',.012,58,68,70],['refi',.02,42,72,80],['limit',.012,40,45,70],['travel',.015,60,58,30],['save',.025,36,48,42]];
+function pop(){if(POP)return POP;let a=20261223;const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const j=b=>Math.max(1,Math.min(99,Math.round(b+(rnd()-.5)*44)));
+ POP=Array.from({length:N},()=>{const cv=[];let ch=rnd()<.01?'staff':'app';
+  for(const[k,q,p,n,w]of EV)if(rnd()<q){const x=v(k,j(p),j(n),j(w));if(k==='pay'){x.sum=50000;x.n=Math.floor(rnd()*9)-3}if(k==='dep'){x.n=Math.floor(rnd()*11);x.sum=rnd()<.05?12e6:2e6;if(x.sum>1e7)ch='staff'}if(k==='save')x.sum=1e6;cv.push(x)}
+  return{ch,ok:rnd()<.7,last:1+Math.floor(rnd()*30),cv}});return POP}
+function runDay(R=S.rules){const P=pop(),t0=performance.now(),o={ev:0,perm:0,pass:0,app:0,need:0,by:{}};
+ for(const c of P){const d=decide(c,R);if(!d.list.length)continue;o.ev++;if(d.list.some(l=>!l.why||l.low))o.perm++;if(!d.win)continue;o.pass++;if(d.staff)o.need++;else o.app++;o.by[d.win.x.k]=(o.by[d.win.x.k]||0)+1}
+ o.ms=Math.max(1,Math.round(performance.now()-t0));return o}
+let DAY=null;
+const capOut=()=>{const c=Math.min(cap,DAY.need),w=DAY.need-c;return `<div class="big">${sp(c)}</div><p style="margin:0">զանգ են ստանում աշխատակիցները${w?`, ևս ${sp(w)}-ը սպասում է հերթի`:', հերթ չկա'}</p>`};
+function day(){DAY=runDay();const o=DAY,f=(n,x,tip)=>`<div class="fn" data-tip="${tip}"><span>${n}</span><div class="track"><div class="f" style="width:${x/N*100}%"></div></div><b>${sp(x)}</b></div>`;
+ const by=Object.entries(o.by).sort((a,b)=>b[1]-a[1]),mx=by[0]?by[0][1]:1;
+ return `<div class="out"><section class="card"><div class="big">${sp(N)}</div><p style="margin:0">հաճախորդ է ստուգել համակարգը</p></section><section class="card"><div class="big">${sp(o.app)}</div><p style="margin:0">հաղորդագրություն է գնացել ավտոմատ</p></section><section class="card" id="capA" aria-live="polite">${capOut()}</section></div>
+ <div class="cols"><div class="stack"><section class="card"><h2>Ինչպես է համակարգը գտնում այսօրվա զրույցները</h2><p class="soft small">Ամեն քայլում համակարգն ինքն է հանում ավելորդը</p>
+ ${f('Բոլոր հաճախորդները',N,'Տվյալները թարմանում են գիշերը')}${f('Ունեն իրադարձություն',o.ev,'Ավանդ, վճարում, ճամփորդություն և այլն')}${f('Կանոնները թույլ են տալիս',o.perm,'Համաձայնություն, ուշացում, վերջին շփում')}${f('Զրույցն արժե սկսել',o.pass,'Միավորը շեմից բարձր է, կամ ծառայողական հարց է')}
+ <p class="small soft" style="margin:12px 0 0">Մտացածին տվյալներով սիմուլյացիա։ Ընտրությունը հենց հիմա հաշվարկվեց այս համակարգչով՝ ${o.ms} միլիվայրկյանում։</p></section>
+ <section class="card"><h2>Ով ինչ է անում</h2><table><tr><th>Ով</th><th>Գործը</th><th>Ինչ է տեսնում</th></tr><tr><td>Համակարգ</td><td>Ստուգում, ընտրում, ուղարկում է</td><td>Բոլորին</td></tr><tr><td>Մարքեթինգ, ռիսկ</td><td>Սահմանում են կանոններն ու տեքստերը</td><td>Ընդհանուր թվեր</td></tr><tr><td>Call center</td><td>Զանգում է ընտրված հաճախորդներին</td><td>Օրվա իր զանգերը</td></tr><tr><td>Մասնաճյուղ</td><td>Խոսում է եկած հաճախորդի հետ</td><td>Միայն դիմացինի հուշումը</td></tr></table></section></div>
+ <div class="stack"><section class="card"><h2>Ինչի մասին են այսօրվա զրույցները</h2><p class="soft small">Հավելվածով և աշխատակիցների միջոցով միասին</p>${by.map(([k,x])=>`<div class="fn" data-tip="${T[k].name}|${sp(x)}"><span>${T[k].name}</span><div class="track"><div class="f" style="width:${x/mx*100}%"></div></div><b>${sp(x)}</b></div>`).join('')||'<p>Այս կանոններով զրույց չկա</p>'}</section>
+ <section class="card"><h2>Քանի՞ զանգ կարող ենք անել օրական</h2><p class="soft small">Եթե հնարավորը քիչ է, առաջինը գնում են ամենաբարձր միավոր ունեցողները</p><div class="rule"><label for="cap"><span>Աշխատակիցների հնարավորությունը</span><output id="capV">${cap} զանգ</output></label><input type="range" id="cap" min="0" max="1000" step="50" value="${cap}"></div></section></div></div>`}
+const idea=()=>`<div class="cols vs"><section class="card"><h2>Սովորական արշավ</h2><p class="soft">Սկսում է պրոդուկտից. «Ո՞ւմ վաճառենք այս քարտը»</p><ul><li>Նույն հաղորդագրությունը գնում է մեծ խմբի</li><li>Նույն մարդուն կարող են գրել մի քանի բաժիններ</li><li>Կարող ենք վարկ առաջարկել նրան, ում վճարումն ուշացած է</li></ul></section>
+ <section class="card" style="border-top:4px solid var(--blue)"><h2>Next Best Conversation</h2><p class="soft">Սկսում է հաճախորդից. «Ի՞նչն է հիմա կարևոր Անիի համար»</p><ul><li>Բոլոր հնարավոր զրույցներից ընտրվում է մեկը</li><li>Նախ լուծվում է հաճախորդի հարցը, հետո արվում առաջարկը</li><li>Եթե ասելու կարևոր բան չկա, բանկը լռում է</li></ul></section></div>
+ <section class="card" style="margin-top:18px"><h2>Օրինակ. Անիի ավանդն ավարտվում է 10 օրից</h2><ol class="steps"><li><b>Նկատում է</b><br>Գիշերը համակարգը ստուգում է բոլորին և գտնում Անիին</li><li><b>Ընտրում է</b><br>Համեմատում է ավանդի և քարտի զրույցները, հաղթում է ավանդը</li><li><b>Խոսում է</b><br>Առավոտյան Անին հաղորդագրություն է ստանում հավելվածում</li><li><b>Սովորում է</b><br>Պատասխանը պահվում է և օգնում հաջորդ ընտրությանը</li></ol><p style="margin:18px 0 0"><b>Այս ընթացքում ոչ մի աշխատակից Անիին ձեռքով չի փնտրել։</b></p></section>`;
+const CASES=[['Անին եկել է քարտի հարցով, իսկ նրա ավանդն ավարտվում է 10 օրից','Ոչ ոք չի նկատում, և Անին գնում է','Աշխատակիցը տեսնում է հուշումը և ասում այդ մասին'],['Ավանդի ժամկետը լրանում է','Գումարը գնում է այլ բանկ, իմանում ենք հետո','Խոսում ենք ժամկետից առաջ'],['Բանկն ուզում է նոր առաջարկ անել','Բոլորին գնում է նույն SMS-ը','Ամեն մեկին՝ իրեն վերաբերողը, կամ ոչինչ'],['Հաճախորդի վճարումն ուշացել է','Նրան նոր վարկ ենք առաջարկում','Նախ օգնում ենք լուծել վճարման հարցը']];
+const problem=()=>`<section class="card"><div class="case chead"><span>Իրավիճակ</span><span>Առաջ</span><span>Հետո</span></div>${CASES.map(([a,b,c])=>`<div class="case"><b>${a}</b><div class="was"><i aria-hidden="true">✕</i><span>${b}</span></div><div class="now"><i aria-hidden="true">✓</i><span>${c}</span></div></div>`).join('')}<p class="small soft" style="margin:14px 0 0">Սրանք բանկերին բնորոշ իրավիճակներ են։ Մեր բանկում դրանց չափը դեռ պետք է ճշտել։</p></section>`;
+// Մասնաճյուղ. որոնում → անձի հաստատում → սպասարկում → մեկ թեմա
+let BR={q:'',id:null,ok:false,served:false};
+const doc=c=>'AN000000'+c.id,tel=c=>'00000000'+c.id,VISIT=['Տեղեկանքի ստացում','Քարտի վերաթողարկում','Կանխիկի մուտքագրում'];
+const found=()=>{const q=BR.q.trim().toLowerCase();return q.length<2?null:S.clients.filter(c=>[c.name,...(DICT[c.name]||[]),doc(c),tel(c)].some(x=>x.toLowerCase().includes(q)))};
+const hits=()=>{const f=found();return !f?'<p class="soft small" style="margin:10px 0 0">Գրեք առնվազն 2 նիշ</p>':f.length?f.map(c=>`<button class="row" data-br="${c.id}" aria-pressed="${c.id===BR.id}"><b>${c.name}</b><span class="soft small" style="display:block">AN•••••0${c.id}</span></button>`).join(''):'<p style="margin:10px 0 0">Այսպիսի հաճախորդ չկա</p>'};
+function branch(){const c=S.clients.find(x=>x.id===BR.id),d=c&&decide(c),w=d&&d.win,has=k=>c.cv.some(x=>x.k===k);
+ const left=!c?'<section class="card"><p class="soft" style="margin:0">Գտեք հաճախորդին որոնումով, ինչպես սովորական սպասարկման ժամանակ</p></section>':`<section class="card"><h2>${c.name}</h2><p class="soft small">AN•••••0${c.id}</p>${!BR.ok?'<p>Ստուգեք անձը հաստատող փաստաթուղթը</p><button class="btn" data-brs="ok">Անձը հաստատված է</button>':`<h3>Պրոդուկտներ</h3><ul class="plain"><li>Հաշիվ</li><li>Քարտ</li>${has('dep')?'<li>Ավանդ</li>':''}${has('pay')?'<li>Վարկ</li>':''}</ul><h3>Ինչի համար է եկել</h3><p>${VISIT[c.id%3]}</p>${BR.served?'<p class="chip done"><i aria-hidden="true">✓</i><span>Խնդրածը կատարված է</span></p>':'<button class="btn" data-brs="served">Խնդրածը կատարված է</button>'}`}</section>`;
+ const right=!c?'':!BR.ok?'<section class="card hintbox"><h2>Խոսելու թեման</h2><p class="soft" style="margin:0">Կերևա անձը հաստատելուց հետո</p></section>':`<section class="card hintbox on"><h2>Խոսելու թեման</h2>${w?`<div class="big" style="font-size:24px">${w.t.name}</div><p>${w.t.ev(w.x)}</p><h3>Ինչպես սկսել</h3><p>${w.t.say}</p>${BR.served?'':'<p class="small"><b>Նախ կատարեք հաճախորդի խնդրածը</b></p>'}<div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" data-brs="yes" ${BR.served?'':'disabled'}>Համաձայն է</button><button class="btn alt" data-brs="no" ${BR.served?'':'disabled'}>Ոչ հիմա</button></div>`:d.kind==='done'?`<p><b>${d.title}</b></p><p>Պատասխանը պահվեց։ Հավելվածն էլ այսօր այլևս չի գրի նրան։</p>`:'<p style="margin:0">Այսօր հուշում չկա։ Պարզապես սպասարկեք հաճախորդին։</p>'}${w&&!BR.served?'':'<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button class="btn alt" data-brs="next">Հաջորդ հաճախորդը</button></div>'}</section>`;
+ return `<div class="brg"><section class="card"><h2>Որոնում</h2><label class="fld" style="margin-top:4px"><span class="small soft">Անուն, անձնագիր կամ հեռախոս</span><input id="brq" type="search" autocomplete="off"></label><div id="hits">${hits()}</div><h3>Փորձեք այս օրինակները</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${[1,3,5,7].map(i=>`<button class="btn alt" data-brx="${i}">${S.clients[i-1].name.split(' ')[0]}</button>`).join('')}</div></section>${left}${right}</div>`}
+const pilotPage=()=>`<div class="cols"><section class="card"><h2>Սկսում ենք փոքրից</h2><table><tr><th>Զրույց</th><td>Միայն մեկը՝ ավանդի երկարաձգում</td></tr><tr><th>Ալիք</th><td>Բանկի հավելվածը</td></tr><tr><th>Ընտրություն</th><td>Պարզ կանոններ, առանց AI մոդելի</td></tr><tr><th>Համեմատություն</th><td>Մի խումբը ստանում է հաղորդագրություն, մյուսը՝ ոչ</td></tr><tr><th>Հաջողություն</th><td>Առաջին խմբում ավելի շատ գումար է մնացել բանկում</td></tr></table></section>
+ <section class="card" style="border-top:4px solid var(--blue)"><h2>Ինչ է պետք այսօր որոշել</h2><ol class="plain"><li><b>Բիզնես պատասխանատու</b> ավանդների թիմից</li><li><b>Տվյալների հասանելիություն</b>՝ ավանդի ժամկետ, գումար, համաձայնություն</li><li><b>Փոքր թիմ</b>՝ analyst, ծրագրավորող, տվյալների մասնագետ</li><li><b>Անվտանգության և իրավաբանների</b> կարծիքը</li></ol></section>
+ <section class="card"><h2>Հետո ընդլայնում ենք</h2><table><tr><th>Փուլ</th><th>Ինչ է ավելանում</th><th>Պայմանը</th></tr><tr><td>1. Pilot</td><td>Ավանդի երկարաձգում</td><td>Այս որոշումը</td></tr><tr><td>2. Մի քանի զրույց</td><td>Վճարումներ, քարտեր, աշխատակցի էկրան</td><td>Pilot-ը չափելի օգուտ է տվել</td></tr><tr><td>3. Ամբողջ բանկը</td><td>Բոլոր ալիքները և սովորող մոդել</td><td>Կուտակվել են բավարար պատասխաններ</td></tr></table></section>
+ <section class="card"><h2>Ռիսկերը և ինչ ենք անում</h2><table><tr><th>Հաճախորդին կհոգնեցնենք</th><td>Առաջարկների միջև պարտադիր դադար, ցածր միավորի դեպքում՝ լռություն</td></tr><tr><th>Տվյալները սխալ կլինեն</th><td>Սկսում ենք մեկ աղբյուրից և ստուգում նախքան ուղարկելը</td></tr><tr><th>Վարկային ռիսկ</th><td>Վերջնական որոշումը մնում է գործող վարկային համակարգին</td></tr><tr><th>Օգուտ չի տա</th><td>Կանգնեցնում ենք pilot-ից հետո, մեծ ծախս դեռ արված չէ</td></tr></table></section></div>`;
+const PG=[['problem','Խնդիրը','Բանկը գիտի, բայց չի ասում','Բանկը շատ բան գիտի հաճախորդի մասին, բայց նրա հետ խոսելիս այդ գիտելիքը հաճախ չի օգտագործում։'],['idea','Գաղափարը','Next Best Conversation','Յուրաքանչյուր հաճախորդի համար՝ մեկ ամենաճիշտ զրույցը, ճիշտ պահին և ճիշտ ալիքով։'],['day','Մեկ օր','200 000 հաճախորդ, մեկ օր','Համակարգը ստուգում է բոլորին և ինքն է ուղարկում։ Ցուցակը ձեռքով ոչ ոք չի նայում։'],['branch','Մասնաճյուղ','Հաճախորդը մոտեցավ մասնաճյուղ','Աշխատակիցը հատուկ հուշում չի փնտրում։ Այն բացվում է հաճախորդի էջում, երբ անձը հաստատված է։'],['today','Օրինակներ','Ինչու՞ հենց այս զրույցը','Ինը օրինակ՝ տեսնելու, թե համակարգը ներսում ինչպես է որոշում։ Առօրյա աշխատանքում այս էջը պետք է միայն ստուգման համար։'],['rules','Կանոններ','Կանոնները սահմանում է բանկը','Մարդը մեկ անգամ որոշում է սկզբունքը, համակարգը կիրառում է բոլորի համար։'],['results','Արդյունք','Ինչպես կիմանանք, որ աշխատում է','Համեմատում ենք երկու խումբ և հաշվում տարբերությունը։'],['pilot','Pilot','Առաջարկում եմ սկսել մեկ զրույցից','Փոքր քայլ, չափելի արդյունք, հետո միայն ընդլայնում։']];
+
+const store=(k,x)=>{try{if(x===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(x))}catch(e){return null}};
+const PERM={rules:'Փոխել ընտրության կշիռները',limits:'Փոխել սահմանափակումները',credit:'Փոխել վարկային կանոնները',texts:'Խմբագրել հաղորդագրությունների տեքստերը',cust:'Տեսնել, թե ինչու է ընտրվել զրույցը',call:'Զանգել հաճախորդներին',hint:'Տեսնել հուշումը մասնաճյուղում',res:'Տեսնել արդյունքները',users:'Կառավարել աշխատակիցներին'};
+const ROLE={admin:['Ադմին',Object.keys(PERM)],mkt:['Մարքեթինգ',['rules','texts','res']],risk:['Ռիսկ',['limits','credit','cust','res']],dep:['Ավանդների թիմ',['texts','res']],call:['Call center',['call','cust']],branch:['Մասնաճյուղ',['hint','cust']]};
+const byRole=r=>({role:r,perm:[...ROLE[r][1]],topics:Object.keys(T),calls:50});
+const staff0=()=>[[1,'Ադմինիստրատոր','admin'],[2,'Աննա Մելքոնյան','mkt'],[3,'Հայկ Սահակյան','risk'],[4,'Մարինե Դանիելյան','dep'],[5,'Արմեն Պողոսյան','call'],[6,'Լուսինե Գևորգյան','call'],[7,'Վահե Ստեփանյան','call'],[8,'Էլեն Բաղդասարյան','call'],[9,'Սուրեն Ղազարյան','branch']].map(([id,name,r])=>({id,name,on:true,...byRole(r)}));
+let STAFF=store('nbc-staff')||staff0(),who=5,authed=false;try{authed=sessionStorage.getItem('nbc-auth')==='1'}catch(e){}
+const callCap=()=>STAFF.filter(e=>e.on&&e.role==='call'&&e.perm.includes('call')).reduce((a,e)=>a+e.calls,0);
+cap=callCap();
+const saveStaff=()=>{store('nbc-staff',STAFF);cap=callCap()};
+const login=()=>`<form class="card login" id="loginF" autocomplete="off"><h2>Դեմոյի մուտք</h2><p class="soft small">Սա ցուցադրական մուտք է։ Ձեր իրական գաղտնաբառը մի՛ մուտքագրեք։</p><label class="fld"><span>Մուտքանուն</span><input id="lu" required autocapitalize="none" autocomplete="off"></label><label class="fld"><span>Գաղտնաբառ</span><input id="lp" type="password" required autocomplete="off"></label><p class="err" id="lerr" role="alert"></p><button class="btn">Մուտք գործել</button></form>`;
+const ck=(attr,val,on,label,dis)=>`<label class="sw"><input type="checkbox" data-${attr}="${val}" ${on?'checked':''} ${dis?'disabled':''}><span>${label}</span></label>`;
+const capLine=()=>`Call center-ը կարող է անել օրական ${sp(callCap())} զանգ`;
+function admin(){const e=STAFF.find(x=>x.id===who),lock=e.role==='admin';
+ return `<div class="adm"><section class="card list"><div style="padding:8px 12px"><h2>Աշխատակիցներ</h2><p class="soft small" style="margin:0" id="capL">${capLine()}</p></div>${STAFF.map(x=>`<button class="row" data-emp="${x.id}" aria-pressed="${x.id===who}"><b>${x.name}</b><span class="chip ${x.on?'done':''}"><i aria-hidden="true">${x.on?'✓':'–'}</i><span>${ROLE[x.role][0]}</span>${x.on?'':'<span class="soft">անջատված է</span>'}</span></button>`).join('')}</section>
+ <section class="card"><h2>${e.name}</h2>${lock?'<p class="soft">Ադմինն ունի բոլոր լիազորությունները։ Դրանք չեն սահմանափակվում։</p>':`<div class="two"><label class="fld"><span>Դեր</span><select id="erole">${Object.entries(ROLE).filter(([k])=>k!=='admin').map(([k,x])=>`<option value="${k}" ${k===e.role?'selected':''}>${x[0]}</option>`).join('')}</select></label>${ck('emp-on','1',e.on,'Մուտքը թույլատրված է')}</div><p class="soft small">Դերը փոխելիս լիազորությունները դառնում են այդ դերի սկզբնականը</p>`}
+ <h3>Լիազորություններ</h3><div class="perm">${Object.entries(PERM).filter(([k])=>lock||k!=='users').map(([k,l])=>ck('perm',k,e.perm.includes(k),l,lock)).join('')}</div>
+ ${e.role==='call'?`<h3>Օրական զանգերի քանակը</h3><input class="num" style="max-width:140px" type="number" min="0" max="200" id="ecalls" aria-label="Օրական զանգերի քանակը" value="${e.calls}">`:''}
+ ${e.role==='call'||e.role==='branch'?`<h3>Ինչ թեմաներով է խոսում հաճախորդի հետ</h3><div class="perm">${Object.entries(T).map(([k,t])=>ck('topic',k,e.topics.includes(k),t.name)).join('')}</div>`:''}
+ <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:18px">${lock?'':'<button class="btn alt" data-adm="def">Վերադարձնել դերի սկզբնականը</button>'}<span class="soft small">Փոփոխությունները պահվում են միայն այս բրաուզերում</span></div></section></div>`}
+const EXTRA={login:['','','Մուտք','Կարգավորումների բաժինը բացվում է միայն ադմինի համար։'],admin:['','','Կարգավորումներ','Ամեն աշխատակցի համար՝ իր դերը, լիազորությունները և աշխատանքի սահմանը։']};
+// Լեզուներ. հայերենը սկզբնաղբյուրն է, թվերը փոխարինվում են #-ով
+const DICT={"Գաղափարը": ["Идея", "Idea"],
+ "Մեկ օր": ["Один день", "One day"],
+ "Օրինակներ": ["Примеры", "Examples"],
+ "Կանոններ": ["Правила", "Rules"],
+ "Արդյունք": ["Результат", "Results"],
+ "Ներքին կոնցեպտի դեմո։ Բանկի պաշտոնական էջ չէ, հաճախորդներն ու թվերը մտացածին են։": ["Внутреннее демо концепта. Это не официальная страница банка, клиенты и цифры вымышлены.", "Internal concept demo. Not an official bank page; customers and figures are fictional."],
+ "Լեզու": ["Язык", "Language"],
+ "Բաժիններ": ["Разделы", "Sections"],
+ "Մուտք": ["Вход", "Log in"],
+ "Յուրաքանչյուր հաճախորդի համար՝ մեկ ամենաճիշտ զրույցը, ճիշտ պահին և ճիշտ ալիքով։": ["Для каждого клиента один самый нужный разговор, в нужный момент и в нужном канале.", "For every customer, the one right conversation, at the right moment, in the right channel."],
+ "Սովորական արշավ": ["Обычная кампания", "Regular campaign"],
+ "Սկսում է պրոդուկտից. «Ո՞ւմ վաճառենք այս քարտը»": ["Начинает с продукта: «Кому продать эту карту?»", "Starts from the product: “Who can we sell this card to?”"],
+ "Նույն հաղորդագրությունը գնում է մեծ խմբի": ["Одно и то же сообщение уходит большой группе", "The same message goes to a large group"],
+ "Նույն մարդուն կարող են գրել մի քանի բաժիններ": ["Одному человеку могут писать несколько отделов", "Several departments may write to the same person"],
+ "Կարող ենք վարկ առաջարկել նրան, ում վճարումն ուշացած է": ["Можем предложить кредит тому, у кого просрочен платёж", "We may offer a loan to someone with a late payment"],
+ "Սկսում է հաճախորդից. «Ի՞նչն է հիմա կարևոր Անիի համար»": ["Начинает с клиента: «Что сейчас важно для Ани?»", "Starts from the customer: “What matters to Ani right now?”"],
+ "Բոլոր հնարավոր զրույցներից ընտրվում է մեկը": ["Из всех возможных разговоров выбирается один", "One conversation is chosen from all possible ones"],
+ "Նախ լուծվում է հաճախորդի հարցը, հետո արվում առաջարկը": ["Сначала решается вопрос клиента, потом делается предложение", "The customer's issue is solved first, then comes the offer"],
+ "Եթե ասելու կարևոր բան չկա, բանկը լռում է": ["Если сказать нечего, банк молчит", "If there is nothing important to say, the bank stays silent"],
+ "Օրինակ. Անիի ավանդն ավարտվում է # օրից": ["Пример: вклад Ани заканчивается через # {день|дня|дней}", "Example: Ani's deposit matures in # {day|days}"],
+ "Նկատում է": ["Замечает", "Notices"],
+ "Գիշերը համակարգը ստուգում է բոլորին և գտնում Անիին": ["Ночью система проверяет всех и находит Ани", "Overnight the system checks everyone and finds Ani"],
+ "Ընտրում է": ["Выбирает", "Chooses"],
+ "Համեմատում է ավանդի և քարտի զրույցները, հաղթում է ավանդը": ["Сравнивает разговоры о вкладе и о карте, побеждает вклад", "Compares the deposit and card conversations; the deposit wins"],
+ "Խոսում է": ["Говорит", "Talks"],
+ "Առավոտյան Անին հաղորդագրություն է ստանում հավելվածում": ["Утром Ани получает сообщение в приложении", "In the morning Ani gets a message in the app"],
+ "Սովորում է": ["Учится", "Learns"],
+ "Պատասխանը պահվում է և օգնում հաջորդ ընտրությանը": ["Ответ сохраняется и помогает следующему выбору", "The answer is saved and improves the next choice"],
+ "Այս ընթացքում ոչ մի աշխատակից Անիին ձեռքով չի փնտրել։": ["При этом ни один сотрудник не искал Ани вручную.", "No employee had to look for Ani by hand."],
+ "Հաջորդը՝": ["Далее:", "Next:"],
+ "# հաճախորդ, մեկ օր": ["# {клиент|клиента|клиентов}, один день", "# {customer|customers}, one day"],
+ "Համակարգը ստուգում է բոլորին և ինքն է ուղարկում։ Ցուցակը ձեռքով ոչ ոք չի նայում։": ["Система проверяет всех и сама отправляет сообщения. Список вручную никто не просматривает.", "The system checks everyone and sends messages itself. Nobody goes through the list by hand."],
+ "հաճախորդ է ստուգել համակարգը": ["клиентов проверила система", "customers checked by the system"],
+ "հաղորդագրություն է գնացել ավտոմատ": ["сообщений ушло автоматически", "messages sent automatically"],
+ "զանգ են ստանում աշխատակիցները, ևս #-ը սպասում է հերթի": ["звонков получают сотрудники, ещё # в очереди", "calls go to employees, # more are waiting"],
+ "Ինչպես է համակարգը գտնում այսօրվա զրույցները": ["Как система находит сегодняшние разговоры", "How the system finds today's conversations"],
+ "Ամեն քայլում համակարգն ինքն է հանում ավելորդը": ["На каждом шаге система сама убирает лишнее", "At each step the system removes what is not needed"],
+ "Բոլոր հաճախորդները": ["Все клиенты", "All customers"],
+ "Ունեն իրադարձություն": ["Есть событие", "Have an event"],
+ "Կանոնները թույլ են տալիս": ["Правила разрешают", "Allowed by the rules"],
+ "Զրույցն արժե սկսել": ["Разговор стоит начать", "Worth starting"],
+ "Մտացածին տվյալներով սիմուլյացիա։ Ընտրությունը հենց հիմա հաշվարկվեց այս համակարգչով՝ # միլիվայրկյանում։": ["Симуляция на вымышленных данных. Выбор только что рассчитан на этом компьютере за # мс.", "Simulation on fictional data. The choice was just calculated on this computer in # ms."],
+ "Ով ինչ է անում": ["Кто что делает", "Who does what"],
+ "Ով": ["Кто", "Who"],
+ "Գործը": ["Задача", "Task"],
+ "Ինչ է տեսնում": ["Что видит", "What they see"],
+ "Համակարգ": ["Система", "System"],
+ "Ստուգում, ընտրում, ուղարկում է": ["Проверяет, выбирает, отправляет", "Checks, chooses, sends"],
+ "Բոլորին": ["Всех", "Everyone"],
+ "Մարքեթինգ, ռիսկ": ["Маркетинг, риски", "Marketing, risk"],
+ "Սահմանում են կանոններն ու տեքստերը": ["Задают правила и тексты", "Set the rules and texts"],
+ "Ընդհանուր թվեր": ["Общие цифры", "Overall figures"],
+ "Զանգում է ընտրված հաճախորդներին": ["Звонит выбранным клиентам", "Calls the selected customers"],
+ "Օրվա իր զանգերը": ["Свои звонки на день", "Their own calls for the day"],
+ "Մասնաճյուղ": ["Филиал", "Branch"],
+ "Խոսում է եկած հաճախորդի հետ": ["Говорит с пришедшим клиентом", "Talks to the visiting customer"],
+ "Միայն դիմացինի հուշումը": ["Только подсказку по этому клиенту", "Only the prompt for that customer"],
+ "Ինչի մասին են այսօրվա զրույցները": ["О чём сегодняшние разговоры", "What today's conversations are about"],
+ "Հավելվածով և աշխատակիցների միջոցով միասին": ["Приложение и сотрудники вместе", "App and employees combined"],
+ "Վճարման հիշեցում": ["Напоминание о платеже", "Payment reminder"],
+ "Վերաֆինանսավորում": ["Рефинансирование", "Refinancing"],
+ "Խնայողության սկիզբ": ["Начало накоплений", "Start saving"],
+ "Ճամփորդական փաթեթ": ["Пакет для поездки", "Travel package"],
+ "Ավանդի երկարաձգում": ["Продление вклада", "Deposit renewal"],
+ "Քարտի սահմանաչափ": ["Лимит карты", "Card limit"],
+ "Քարտի խնդրի լուծում": ["Решение проблемы с картой", "Card issue support"],
+ "Քանի՞ զանգ կարող ենք անել օրական": ["Сколько звонков в день мы можем сделать?", "How many calls can we make per day?"],
+ "Եթե հնարավորը քիչ է, առաջինը գնում են ամենաբարձր միավոր ունեցողները": ["Если возможностей мало, первыми идут клиенты с самым высоким баллом", "If capacity is short, the highest scores go first"],
+ "Աշխատակիցների հնարավորությունը": ["Возможности сотрудников", "Employee capacity"],
+ "# զանգ": ["# {звонок|звонка|звонков}", "# {call|calls}"],
+ "Ինչու՞ հենց այս զրույցը": ["Почему именно этот разговор?", "Why this conversation?"],
+ "Ինը օրինակ՝ տեսնելու, թե համակարգը ներսում ինչպես է որոշում։ Առօրյա աշխատանքում այս էջը պետք է միայն ստուգման համար։": ["Девять примеров того, как система принимает решение. В ежедневной работе эта страница нужна только для проверки.", "Nine examples of how the system decides. In daily work this page is only needed for checks."],
+ "Օր": ["День", "Day"],
+ "Հավելվածով": ["Через приложение", "Via app"],
+ "Աշխատակցի միջոցով": ["Через сотрудника", "Via employee"],
+ "Համաձայնել են": ["Согласились", "Accepted"],
+ "Ոչ հիմա": ["Не сейчас", "Not now"],
+ "Սկսել նորից": ["Начать заново", "Start over"],
+ "Հաջորդ օրը": ["Следующий день", "Next day"],
+ "Հաճախորդներ": ["Клиенты", "Customers"],
+ "Ամեն մեկի համար ընտրված է մեկ զրույց": ["Для каждого выбран один разговор", "One conversation is chosen for each"],
+ "Անի Սարգսյան": ["Ани Саргсян", "Ani Sargsyan"],
+ "Կարեն Պետրոսյան": ["Карен Петросян", "Karen Petrosyan"],
+ "Մարիամ Հակոբյան": ["Мариам Акопян", "Mariam Hakobyan"],
+ "Դավիթ Գրիգորյան": ["Давид Григорян", "Davit Grigoryan"],
+ "Սոնա Մկրտչյան": ["Сона Мкртчян", "Sona Mkrtchyan"],
+ "Գոռ Ավետիսյան": ["Гор Аветисян", "Gor Avetisyan"],
+ "Այսօր չենք անհանգստացնում": ["Сегодня не беспокоим", "Not contacting today"],
+ "Լիլիթ Մանուկյան": ["Лилит Манукян", "Lilit Manukyan"],
+ "Նարե Խաչատրյան": ["Наре Хачатрян", "Nare Khachatryan"],
+ "Արամ Վարդանյան": ["Арам Варданян", "Aram Vardanyan"],
+ "Ինչպես ընտրվեց զրույցը": ["Как был выбран разговор", "How the conversation was chosen"],
+ "հնարավոր զրույց՝ #": ["возможных разговоров: #", "possible conversations: #"],
+ "# միավոր": ["# {балл|балла|баллов}", "# {point|points}"],
+ "Վճարումն ուշացել է # օր": ["Платёж просрочен на # {день|дня|дней}", "Payment is # {day|days} late"],
+ "Հավանականություն # · Օգուտ հաճախորդին # · Օգուտ բանկին #": ["Вероятность # · Польза клиенту # · Польза банку #", "Likelihood # · Customer benefit # · Bank benefit #"],
+ "Ծառայողական զրույցն առաջնահերթ է": ["Сервисный разговор в приоритете", "Service conversations come first"],
+ "# ֏ ավանդն ավարտվում է # օրից": ["Вклад # ֏ заканчивается через # {день|дня|дней}", "Deposit of # ֏ matures in # {day|days}"],
+ "Նախ լուծում ենք հաճախորդի հարցը": ["Сначала решаем вопрос клиента", "We solve the customer's issue first"],
+ "Ամեն ամիս վարկ է մարում այլ բանկում": ["Каждый месяц платит кредит в другом банке", "Repays a loan at another bank every month"],
+ "Ուշացում ունի, վարկային առաջարկ չենք անում": ["Есть просрочка, кредит не предлагаем", "Has a late payment, so no credit offers"],
+ "Հավելված": ["Приложение", "App"],
+ "Աշխատակցի էկրան": ["Экран сотрудника", "Employee screen"],
+  "Կարեն": ["Карен", "Karen"],
+ "# ֏ վճարումն ուշացել է # օր։ Կարող եք վճարել հիմա։": ["Платёж # ֏ просрочен на # {день|дня|дней}. Вы можете оплатить сейчас.", "Your payment of # ֏ is # {day|days} late. You can pay now."],
+ "Վճարել հիմա": ["Оплатить сейчас", "Pay now"],
+ "Հիշեցնել ավելի ուշ": ["Напомнить позже", "Remind me later"],
+ "Ալիք": ["Канал", "Channel"],
+ "Կանոնները սահմանում է բանկը": ["Правила задаёт банк", "The bank sets the rules"],
+ "Մարդը մեկ անգամ որոշում է սկզբունքը, համակարգը կիրառում է բոլորի համար։": ["Человек один раз определяет принцип, система применяет его ко всем.", "People decide the principle once, and the system applies it to everyone."],
+ "Ի՞նչն է ավելի կարևոր": ["Что важнее?", "What matters more?"],
+ "Կշիռները որոշում են, թե որ զրույցը կհաղթի": ["Веса определяют, какой разговор победит", "Weights decide which conversation wins"],
+ "Արձագանքի հավանականություն": ["Вероятность отклика", "Likelihood of response"],
+ "Օգուտ հաճախորդին": ["Польза клиенту", "Customer benefit"],
+ "Օգուտ բանկին": ["Польза банку", "Bank benefit"],
+ "Սահմանափակումներ": ["Ограничения", "Limits"],
+ "Նվազագույն միավոր, որից ցածր լռում ենք": ["Минимальный балл, ниже которого молчим", "Minimum score, below which we stay silent"],
+ "Առաջարկների միջև առնվազն": ["Между предложениями не менее", "Minimum gap between offers"],
+ "# օր": ["# {день|дня|дней}", "# {day|days}"],
+ "Նախ լուծել հաճախորդի հարցը, հետո առաջարկել": ["Сначала решить вопрос клиента, потом предлагать", "Solve the customer's issue first, then offer"],
+ "Ուշացում ունեցողին վարկային առաջարկ չանել": ["Не предлагать кредит при просрочке", "No credit offers to customers with late payments"],
+ "Առանց համաձայնության առաջարկ երբեք չի գնում։ Այս կանոնը չի անջատվում։": ["Без согласия клиента предложения не отправляются. Это правило не отключается.", "Offers are never sent without consent. This rule cannot be turned off."],
+ "# հաճախորդի դեպքում՝": ["Для # {клиента|клиентов|клиентов}:", "For # {customer|customers}:"],
+ "# հաղորդագրություն, # զանգի կարիք": ["# {сообщение|сообщения|сообщений}, нужно # {звонок|звонка|звонков}", "# {message|messages}, # {call|calls} needed"],
+ "Այսօրվա ընտրությունն այս կանոններով": ["Сегодняшний выбор по этим правилам", "Today's choices under these rules"],
+ "Հաճախորդ": ["Клиент", "Customer"],
+ "Զրույց": ["Разговор", "Conversation"],
+ "Ինչպես կիմանանք, որ աշխատում է": ["Как мы поймём, что это работает", "How we will know it works"],
+ "Համեմատում ենք երկու խումբ և հաշվում տարբերությունը։": ["Сравниваем две группы и считаем разницу.", "We compare two groups and measure the difference."],
+ "Ով է սա արել. Commonwealth Bank, Ավստրալիա": ["Кто это уже сделал: Commonwealth Bank, Австралия", "Who has done this: Commonwealth Bank, Australia"],
+ "# մլն": ["# млн", "# million"],
+ "զրույց աշխատակիցների միջոցով": ["разговоров через сотрудников", "conversations held by employees"],
+ "հուշում օրական": ["подсказок в день", "prompts per day"],
+ "միացված ալիք": ["подключённых каналов", "connected channels"],
+ "առավելություն NPS-ով մրցակիցների նկատմամբ": ["преимущество по NPS над конкурентами", "NPS lead over competitors"],
+ "Թվերը հրապարակել են բանկը և վենդորը, անկախ աուդիտ չենք գտել։ Աղբյուրներ՝": ["Цифры опубликованы банком и вендором, независимый аудит не найден. Источники:", "Figures were published by the bank and the vendor; we found no independent audit. Sources:"],
+ "Ինչպես կչափենք pilot-ը": ["Как мы измерим пилот", "How we will measure the pilot"],
+ "Ավարտվող ավանդ ունեցողներին պատահականությամբ բաժանում ենք երկու խմբի։ Թվերը մտացածին են։": ["Клиентов с заканчивающимся вкладом случайно делим на две группы. Цифры вымышлены.", "Customers with maturing deposits are split at random into two groups. Figures are fictional."],
+ "Առանց հաղորդագրության": ["Без сообщения", "Without a message"],
+ "Հաղորդագրությամբ": ["С сообщением", "With a message"],
+ "Ավանդը երկարաձգել են": ["Продлили вклад", "Renewed the deposit"],
+ "Գումարը մնացել է բանկում": ["Деньги остались в банке", "Money stayed in the bank"],
+ "Տեսնել աղյուսակով": ["Показать таблицей", "Show as a table"],
+ "Ցուցանիշ": ["Показатель", "Metric"],
+ "Առանց": ["Без сообщения", "Without"],
+ "Տարբերություն": ["Разница", "Difference"],
+ "+# կետ": ["+# п.п.", "+# pp"],
+ "Հաշվիչ՝ բանկի իրական թվերի համար": ["Калькулятор для реальных цифр банка", "Calculator for the bank's real figures"],
+ "Հիմա դրված են օրինակներ, փոխարինեք իրականով": ["Сейчас указаны примеры, замените их реальными", "These are examples; replace them with real figures"],
+ "Ժամկետը լրացող ավանդներ ամսական, մլն ֏": ["Заканчивающиеся вклады в месяц, млн ֏", "Deposits maturing per month, million ֏"],
+ "Հիմա մնում է բանկում, %": ["Сейчас остаётся в банке, %", "Stays in the bank now, %"],
+ "Կմնա հաղորդագրության դեպքում, %": ["Останется при отправке сообщения, %", "Would stay with a message, %"],
+ "Բանկում լրացուցիչ մնացող գումար, ամսական": ["Дополнительно остаётся в банке, в месяц", "Extra money kept in the bank per month"],
+ "# մլն ֏": ["# млн ֏", "# million ֏"],
+ "Առաջարկում եմ սկսել մեկ զրույցից": ["Предлагаю начать с одного разговора", "I propose starting with one conversation"],
+ "Փոքր քայլ, չափելի արդյունք, հետո միայն ընդլայնում։": ["Небольшой шаг, измеримый результат и только потом расширение.", "A small step, a measurable result, and only then expansion."],
+ "Սկսում ենք փոքրից": ["Начинаем с малого", "We start small"],
+ "Միայն մեկը՝ ավանդի երկարաձգում": ["Только один: продление вклада", "Just one: deposit renewal"],
+ "Բանկի հավելվածը": ["Приложение банка", "The bank's app"],
+ "Ընտրություն": ["Выбор", "Selection"],
+ "Պարզ կանոններ, առանց AI մոդելի": ["Простые правила, без модели ИИ", "Simple rules, no AI model"],
+ "Համեմատություն": ["Сравнение", "Comparison"],
+ "Մի խումբը ստանում է հաղորդագրություն, մյուսը՝ ոչ": ["Одна группа получает сообщение, другая нет", "One group gets a message, the other does not"],
+ "Հաջողություն": ["Успех", "Success"],
+ "Առաջին խմբում ավելի շատ գումար է մնացել բանկում": ["В первой группе в банке осталось больше денег", "More money stayed in the bank in the first group"],
+ "Ինչ է պետք այսօր որոշել": ["Что нужно решить сегодня", "What we need to decide today"],
+ "Բիզնես պատասխանատու": ["Ответственный от бизнеса", "A business owner"],
+ "ավանդների թիմից": ["из команды вкладов", "from the deposits team"],
+ "Տվյալների հասանելիություն": ["Доступ к данным", "Data access"],
+ "՝ ավանդի ժամկետ, գումար, համաձայնություն": [": срок вклада, сумма, согласие", ": deposit term, amount, consent"],
+ "Փոքր թիմ": ["Небольшая команда", "A small team"],
+ "՝ analyst, ծրագրավորող, տվյալների մասնագետ": [": аналитик, разработчик, специалист по данным", ": analyst, developer, data specialist"],
+ "Անվտանգության և իրավաբանների": ["Мнение безопасности", "Input from security"],
+ "կարծիքը": ["и юристов", "and legal"],
+ "Հետո ընդլայնում ենք": ["Затем расширяем", "Then we expand"],
+ "Փուլ": ["Этап", "Phase"],
+ "Ինչ է ավելանում": ["Что добавляется", "What is added"],
+ "Պայմանը": ["Условие", "Condition"],
+ "Այս որոշումը": ["Это решение", "This decision"],
+ "#. Մի քանի զրույց": ["#. Несколько разговоров", "#. Several conversations"],
+ "Վճարումներ, քարտեր, աշխատակցի էկրան": ["Платежи, карты, экран сотрудника", "Payments, cards, employee screen"],
+ "Pilot-ը չափելի օգուտ է տվել": ["Пилот дал измеримую пользу", "The pilot showed a measurable benefit"],
+ "#. Ամբողջ բանկը": ["#. Весь банк", "#. The whole bank"],
+ "Բոլոր ալիքները և սովորող մոդել": ["Все каналы и обучаемая модель", "All channels and a learning model"],
+ "Կուտակվել են բավարար պատասխաններ": ["Накоплено достаточно ответов", "Enough responses collected"],
+ "Ռիսկերը և ինչ ենք անում": ["Риски и что мы делаем", "Risks and what we do about them"],
+ "Հաճախորդին կհոգնեցնենք": ["Утомим клиента", "We may tire customers"],
+ "Առաջարկների միջև պարտադիր դադար, ցածր միավորի դեպքում՝ լռություն": ["Обязательная пауза между предложениями, при низком балле молчим", "A mandatory gap between offers, and silence when the score is low"],
+ "Տվյալները սխալ կլինեն": ["Данные будут неверными", "Data may be wrong"],
+ "Սկսում ենք մեկ աղբյուրից և ստուգում նախքան ուղարկելը": ["Начинаем с одного источника и проверяем до отправки", "We start with one source and check before sending"],
+ "Վարկային ռիսկ": ["Кредитный риск", "Credit risk"],
+ "Վերջնական որոշումը մնում է գործող վարկային համակարգին": ["Окончательное решение остаётся за действующей кредитной системой", "The final decision stays with the existing credit system"],
+ "Օգուտ չի տա": ["Не даст пользы", "There may be no benefit"],
+ "Կանգնեցնում ենք pilot-ից հետո, մեծ ծախս դեռ արված չէ": ["Останавливаемся после пилота, больших затрат ещё нет", "We stop after the pilot, before any large spending"],
+ "զանգ են ստանում աշխատակիցները, հերթ չկա": ["звонков получают сотрудники, очереди нет", "calls go to employees, no queue"],
+ "Ամենաբարձր միավորը թույլատրելիների մեջ": ["Самый высокий балл среди допустимых", "Highest score among those allowed"],
+ "Աշխատավարձն աճել է վերջին # ամսում": ["Зарплата выросла за последние # {месяц|месяца|месяцев}", "Salary has grown in the last # {month|months}"],
+ "Մյուս զրույցն ավելի հարմար է": ["Другой разговор подходит лучше", "Another conversation fits better"],
+ "Անի": ["Ани", "Ani"],
+ "Ձեր ավանդն ավարտվում է # օրից։ Ցանկանո՞ւմ եք երկարաձգել։": ["Ваш вклад заканчивается через # {день|дня|дней}. Хотите продлить?", "Your deposit matures in # {day|days}. Would you like to renew it?"],
+ "Տեսնել պայմանները": ["Посмотреть условия", "See the terms"],
+ "Խոսելու թեման": ["Тема разговора", "Topic"],
+ "Պատճառը": ["Причина", "Reason"],
+ "Ինչպես սկսել": ["Как начать", "How to start"],
+ "Հարցրեք՝ ինչի համար է խնայում, հետո ներկայացրեք ժամկետները։": ["Спросите, на что клиент копит, затем расскажите о сроках.", "Ask what they are saving for, then present the terms."],
+ "Հաճախորդը համաձայն է": ["Клиент согласен", "Customer agrees"],
+ "Համաձայնել է.": ["Согласие:", "Accepted:"],
+ "այսօր ընտրելու բան չկա": ["сегодня выбирать не из чего", "nothing to choose from today"],
+ "։ Շնորհակալություն։": [". Спасибо.", ". Thank you."],
+ "։": [".", "."],
+ "Պարզեք՝ արդյոք դժվարություն կա, և առաջարկեք հարմար օր։": ["Узнайте, есть ли трудности, и предложите удобный день.", "Find out if there is a difficulty and suggest a convenient day."],
+ "Քարտով վճարումը # անգամ մերժվել է": ["Оплата картой отклонена # {раз|раза|раз}", "Card payment was declined # {time|times}"],
+ "Հաշվին ազատ մնում է # ֏": ["На счёте свободно # ֏", "# ֏ sits idle on the account"],
+ "Մարիամ": ["Мариам", "Mariam"],
+ "Նկատեցինք, որ քարտով վճարումը չի ստացվել։ Օգնե՞նք լուծել։": ["Мы заметили, что оплата картой не прошла. Помочь решить?", "We noticed your card payment did not go through. Can we help?"],
+ "Այո, օգնեք": ["Да, помогите", "Yes, please help"],
+ "Արդեն լուծված է": ["Уже решено", "Already solved"],
+ "Սկսեք խնդրի լուծումից։ Այսօր ոչինչ մի՛ վաճառեք։": ["Начните с решения проблемы. Сегодня ничего не продавайте.", "Start by solving the problem. Do not sell anything today."],
+ "Ավիատոմս է գնել": ["Куплен авиабилет", "Bought a plane ticket"],
+ "Դավիթ": ["Давид", "Davit"],
+ "Գուցե հնարավոր է թեթևացնել ձեր ամսական վճարը։ Ստուգե՞նք։": ["Возможно, ваш ежемесячный платёж можно снизить. Проверим?", "Your monthly payment might be reduced. Shall we check?"],
+ "Ստուգել": ["Проверить", "Check"],
+ "Հարցրեք ընթացիկ վճարի մասին։ Վերջնական որոշումը տալիս է վարկային համակարգը։": ["Спросите о текущем платеже. Окончательное решение принимает кредитная система.", "Ask about the current payment. The credit system makes the final decision."],
+ "Այս դեպքում խոսում է աշխատակիցը": ["В этом случае говорит сотрудник", "In this case an employee does the talking"],
+ "Վերջին շփումը՝ # օր առաջ, պետք է առնվազն #": ["Последний контакт # {день|дня|дней} назад, нужно не менее #", "Last contact # {day|days} ago, at least # required"],
+ "Այսօր հաղորդագրություն չկա": ["Сегодня сообщений нет", "No message today"],
+ "։ Սպասարկեք ըստ հաճախորդի հարցի։": [". Обслужите клиента по его вопросу.", ". Help the customer with their own request."],
+ "Համաձայնություն չկա առաջարկներ ստանալու համար": ["Нет согласия на получение предложений", "No consent to receive offers"],
+ "Վճարման օրը # օրից է": ["До платежа # {день|дня|дней}", "Payment is due in # {day|days}"],
+ "Նարե": ["Наре", "Nare"],
+ "# ֏ վճարման օրը # օրից է։ Կարող եք վճարել հիմա։": ["Платёж # ֏ через # {день|дня|дней}. Вы можете оплатить сейчас.", "Your payment of # ֏ is due in # {day|days}. You can pay now."],
+ "Միավորը ցածր է շեմից (#), ավելի լավ է լռել": ["Балл ниже порога (#), лучше промолчать", "Score is below the threshold (#), better to stay silent"],
+ "Գոռ": ["Гор", "Gor"],
+ "Ճամփորդությո՞ւն եք պլանավորում։ Տեսեք՝ ինչ կարող է պետք գալ ճանապարհին։": ["Планируете поездку? Посмотрите, что может пригодиться в дороге.", "Planning a trip? See what may come in handy on the way."],
+ "Տեսնել": ["Посмотреть", "View"],
+ "Հարցրեք՝ ուր է մեկնում, հետո առաջարկեք արտարժույթ և ապահովագրություն։": ["Спросите, куда едет клиент, затем предложите валюту и страховку.", "Ask where they are going, then offer currency and insurance."],
+ "Կարող եք դիմել քարտի ավելի բարձր սահմանաչափի համար։": ["Вы можете подать заявку на более высокий лимит по карте.", "You can apply for a higher card limit."],
+ "Դիմել": ["Подать заявку", "Apply"],
+ "Ճշտեք՝ արդյոք ընթացիկ սահմանաչափը բավարարում է։": ["Уточните, хватает ли текущего лимита.", "Check whether the current limit is enough."],
+ "Ձեր հաշվի ազատ գումարը կարող է եկամուտ բերել։ Ցույց տա՞նք տարբերակները։": ["Свободные деньги на счёте могут приносить доход. Показать варианты?", "The idle money on your account could earn income. Shall we show the options?"],
+ "Տեսնել տարբերակները": ["Посмотреть варианты", "See the options"],
+ "Հարցրեք՝ երբ կարող է պետք գալ գումարը։": ["Спросите, когда могут понадобиться деньги.", "Ask when they might need the money."],
+ "Նոր իրադարձություն չկա": ["Новых событий нет", "No new events"],
+ "Պատասխանել է «ոչ հիմա»": ["Ответ: «не сейчас»", "Answered “not now”"],
+ "Հաճախորդն ասել է «ոչ հիմա», սպասում ենք # օր": ["Ответ клиента: «не сейчас», ждём # {день|дня|дней}", "Customer said “not now”, waiting # {day|days}"],
+ "Վճարման օրն այսօր է": ["Платёж сегодня", "Payment is due today"],
+ "# ֏ վճարման օրն այսօր է։ Կարող եք վճարել հիմա։": ["Платёж # ֏ сегодня. Вы можете оплатить сейчас.", "Your payment of # ֏ is due today. You can pay now."],
+ "Երեկ արդեն գրել ենք, այսօր չենք կրկնում": ["Вчера уже писали, сегодня не повторяем", "We already wrote yesterday, so not again today"],
+ "# ֏ ավանդն ավարտվում է այսօր": ["Вклад # ֏ заканчивается сегодня", "Deposit of # ֏ matures today"],
+ "Ձեր ավանդն ավարտվում է այսօր։ Ցանկանո՞ւմ եք երկարաձգել։": ["Ваш вклад заканчивается сегодня. Хотите продлить?", "Your deposit matures today. Would you like to renew it?"],
+ "Փոխվել է։ Սկզբում՝": ["Изменилось. Было:", "Changed. Before:"],
+ "Տվյալները թարմանում են գիշերը": ["Данные обновляются ночью", "Data is refreshed overnight"],
+ "Ավանդ, վճարում, ճամփորդություն և այլն": ["Вклад, платёж, поездка и т. д.", "Deposit, payment, travel, etc."],
+ "Համաձայնություն, ուշացում, վերջին շփում": ["Согласие, просрочка, последний контакт", "Consent, late payment, last contact"],
+ "Միավորը շեմից բարձր է, կամ ծառայողական հարց է": ["Балл выше порога или это сервисный вопрос", "Score is above the threshold, or it is a service issue"],
+ "առանց հաղորդագրության": ["без сообщения", "without a message"],
+ "հաղորդագրությամբ": ["с сообщением", "with a message"],
+ "Կարգավորումների բաժինը բացվում է միայն ադմինի համար։": ["Раздел настроек открывается только для администратора.", "Settings are open to the admin only."],
+ "Դեմոյի մուտք": ["Вход в демо", "Demo login"],
+ "Սա ցուցադրական մուտք է։ Ձեր իրական գաղտնաբառը մի՛ մուտքագրեք։": ["Это демонстрационный вход. Не вводите свой настоящий пароль.", "This is a demo login. Do not enter your real password."],
+ "Մուտքանուն": ["Логин", "Login"],
+ "Գաղտնաբառ": ["Пароль", "Password"],
+ "Մուտք գործել": ["Войти", "Log in"],
+ "Մուտքանունը կամ գաղտնաբառը սխալ է": ["Неверный логин или пароль", "Wrong login or password"],
+ "Կարգավորումներ": ["Настройки", "Settings"],
+ "Դուրս գալ": ["Выйти", "Log out"],
+ "Ամեն աշխատակցի համար՝ իր դերը, լիազորությունները և աշխատանքի սահմանը։": ["Для каждого сотрудника своя роль, права и рабочие лимиты.", "A role, permissions and work limits for each employee."],
+ "Աշխատակիցներ": ["Сотрудники", "Employees"],
+ "Call center-ը կարող է անել օրական # զանգ": ["Call center может сделать # {звонок|звонка|звонков} в день", "The call center can make # {call|calls} per day"],
+ "Ադմինիստրատոր": ["Администратор", "Administrator"],
+ "Ադմին": ["Админ", "Admin"],
+ "Աննա Մելքոնյան": ["Анна Мелконян", "Anna Melkonyan"],
+ "Մարքեթինգ": ["Маркетинг", "Marketing"],
+ "Հայկ Սահակյան": ["Айк Саакян", "Hayk Sahakyan"],
+ "Ռիսկ": ["Риски", "Risk"],
+ "Մարինե Դանիելյան": ["Марине Даниелян", "Marine Danielyan"],
+ "Ավանդների թիմ": ["Команда вкладов", "Deposits team"],
+ "Արմեն Պողոսյան": ["Армен Погосян", "Armen Poghosyan"],
+ "Լուսինե Գևորգյան": ["Лусине Геворгян", "Lusine Gevorgyan"],
+ "Վահե Ստեփանյան": ["Ваге Степанян", "Vahe Stepanyan"],
+ "Էլեն Բաղդասարյան": ["Элен Багдасарян", "Elen Baghdasaryan"],
+ "Սուրեն Ղազարյան": ["Сурен Казарян", "Suren Ghazaryan"],
+ "Ադմինն ունի բոլոր լիազորությունները։ Դրանք չեն սահմանափակվում։": ["У администратора есть все права. Их нельзя ограничить.", "The admin has all permissions. They cannot be restricted."],
+ "Լիազորություններ": ["Права", "Permissions"],
+ "Փոխել ընտրության կշիռները": ["Менять веса выбора", "Change selection weights"],
+ "Փոխել սահմանափակումները": ["Менять ограничения", "Change limits"],
+ "Փոխել վարկային կանոնները": ["Менять кредитные правила", "Change credit rules"],
+ "Խմբագրել հաղորդագրությունների տեքստերը": ["Редактировать тексты сообщений", "Edit message texts"],
+ "Տեսնել, թե ինչու է ընտրվել զրույցը": ["Видеть, почему выбран разговор", "See why a conversation was chosen"],
+ "Զանգել հաճախորդներին": ["Звонить клиентам", "Call customers"],
+ "Տեսնել հուշումը մասնաճյուղում": ["Видеть подсказку в филиале", "See the prompt in the branch"],
+ "Տեսնել արդյունքները": ["Видеть результаты", "View results"],
+ "Կառավարել աշխատակիցներին": ["Управлять сотрудниками", "Manage employees"],
+ "Փոփոխությունները պահվում են միայն այս բրաուզերում": ["Изменения хранятся только в этом браузере", "Changes are saved in this browser only"],
+ "Դեր": ["Роль", "Role"],
+ "Մուտքը թույլատրված է": ["Доступ разрешён", "Access allowed"],
+ "Դերը փոխելիս լիազորությունները դառնում են այդ դերի սկզբնականը": ["При смене роли права становятся стандартными для этой роли", "Changing the role resets permissions to that role's defaults"],
+ "Վերադարձնել դերի սկզբնականը": ["Вернуть стандартные для роли", "Reset to role defaults"],
+ "Օրական զանգերի քանակը": ["Количество звонков в день", "Calls per day"],
+ "Ինչ թեմաներով է խոսում հաճախորդի հետ": ["На какие темы говорит с клиентом", "Topics they discuss with customers"],
+ "անջատված է": ["отключён", "disabled"],
+ "Խնդիրը": ["Проблема", "Problem"],
+ "Բանկը գիտի, բայց չի ասում": ["Банк знает, но не говорит", "The bank knows, but doesn't say"],
+ "Բանկը շատ բան գիտի հաճախորդի մասին, բայց նրա հետ խոսելիս այդ գիտելիքը հաճախ չի օգտագործում։": ["Банк многое знает о клиенте, но в разговоре с ним часто не использует эти знания.", "The bank knows a lot about the customer, but often does not use it when talking to them."],
+ "Հաճախորդը մոտեցավ մասնաճյուղ": ["Клиент пришёл в филиал", "A customer walks into a branch"],
+ "Աշխատակիցը հատուկ հուշում չի փնտրում։ Այն բացվում է հաճախորդի էջում, երբ անձը հաստատված է։": ["Сотрудник не ищет подсказку отдельно. Она появляется на странице клиента, когда личность подтверждена.", "The employee does not search for a prompt. It appears on the customer's page once identity is confirmed."],
+ "Իրավիճակ": ["Ситуация", "Situation"],
+ "Առաջ": ["До", "Before"],
+ "Հետո": ["После", "After"],
+ "Անին եկել է քարտի հարցով, իսկ նրա ավանդն ավարտվում է # օրից": ["Ани пришла по вопросу карты, а её вклад заканчивается через # {день|дня|дней}", "Ani came in about her card, and her deposit matures in # {day|days}"],
+ "Ոչ ոք չի նկատում, և Անին գնում է": ["Никто не замечает, и Ани уходит", "Nobody notices, and Ani leaves"],
+ "Աշխատակիցը տեսնում է հուշումը և ասում այդ մասին": ["Сотрудник видит подсказку и говорит об этом", "The employee sees the prompt and mentions it"],
+ "Ավանդի ժամկետը լրանում է": ["Срок вклада подходит к концу", "A deposit is about to mature"],
+ "Գումարը գնում է այլ բանկ, իմանում ենք հետո": ["Деньги уходят в другой банк, мы узнаём потом", "The money goes to another bank and we find out later"],
+ "Խոսում ենք ժամկետից առաջ": ["Говорим до окончания срока", "We talk before the maturity date"],
+ "Բանկն ուզում է նոր առաջարկ անել": ["Банк хочет сделать новое предложение", "The bank wants to make a new offer"],
+ "Բոլորին գնում է նույն SMS-ը": ["Всем уходит одно и то же SMS", "Everyone gets the same SMS"],
+ "Ամեն մեկին՝ իրեն վերաբերողը, կամ ոչինչ": ["Каждому то, что важно ему, или ничего", "Each person gets what is relevant to them, or nothing"],
+ "Հաճախորդի վճարումն ուշացել է": ["У клиента просрочен платёж", "A customer's payment is late"],
+ "Նրան նոր վարկ ենք առաջարկում": ["Предлагаем ему новый кредит", "We offer them a new loan"],
+ "Նախ օգնում ենք լուծել վճարման հարցը": ["Сначала помогаем решить вопрос с платежом", "We first help sort out the payment"],
+ "Սրանք բանկերին բնորոշ իրավիճակներ են։ Մեր բանկում դրանց չափը դեռ պետք է ճշտել։": ["Это типичные для банков ситуации. Их масштаб в нашем банке ещё нужно уточнить.", "These situations are typical for banks. Their scale in our bank still has to be confirmed."],
+ "Քարտի վերաթողարկում": ["Перевыпуск карты", "Card reissue"],
+ "Տեղեկանքի ստացում": ["Получение справки", "Getting a statement"],
+ "Կանխիկի մուտքագրում": ["Внесение наличных", "Cash deposit"],
+ "Գրեք առնվազն # նիշ": ["Введите не менее # {символа|символов|символов}", "Type at least # {character|characters}"],
+ "Այսպիսի հաճախորդ չկա": ["Такого клиента нет", "No such customer"],
+ "Գտեք հաճախորդին որոնումով, ինչպես սովորական սպասարկման ժամանակ": ["Найдите клиента через поиск, как при обычном обслуживании", "Find the customer through search, as in regular service"],
+ "Ստուգեք անձը հաստատող փաստաթուղթը": ["Проверьте документ, удостоверяющий личность", "Check the customer's ID document"],
+ "Անձը հաստատված է": ["Личность подтверждена", "Identity confirmed"],
+ "Պրոդուկտներ": ["Продукты", "Products"],
+ "Հաշիվ": ["Счёт", "Account"],
+ "Քարտ": ["Карта", "Card"],
+ "Ավանդ": ["Вклад", "Deposit"],
+ "Վարկ": ["Кредит", "Loan"],
+ "Ինչի համար է եկել": ["Цель визита", "Reason for the visit"],
+ "Խնդրածը կատարված է": ["Просьба выполнена", "Request completed"],
+ "Կերևա անձը հաստատելուց հետո": ["Появится после подтверждения личности", "Appears after identity is confirmed"],
+ "Նախ կատարեք հաճախորդի խնդրածը": ["Сначала выполните просьбу клиента", "Complete the customer's request first"],
+ "Համաձայն է": ["Согласен", "Agrees"],
+ "Պատասխանը պահվեց։ Հավելվածն էլ այսօր այլևս չի գրի նրան։": ["Ответ сохранён. Приложение сегодня тоже больше не напишет клиенту.", "The answer is saved. The app will not message the customer again today either."],
+ "Այսօր հուշում չկա։ Պարզապես սպասարկեք հաճախորդին։": ["Сегодня подсказки нет. Просто обслужите клиента.", "No prompt today. Simply serve the customer."],
+ "Հաջորդ հաճախորդը": ["Следующий клиент", "Next customer"],
+ "Որոնում": ["Поиск", "Search"],
+ "Անուն, անձնագիր կամ հեռախոս": ["Имя, паспорт или телефон", "Name, passport or phone"],
+ "Փորձեք այս օրինակները": ["Попробуйте эти примеры", "Try these examples"],
+ "Սոնա": ["Сона", "Sona"],
+ "Լիլիթ": ["Лилит", "Lilit"]};
+const MISS=new Set(),ORIG=new WeakMap(),AR=/[\u0531-\u0589]/,NUM=/\d+(?: \d{3}(?!\d))*(?:\.\d+)?/g;
+let LANG=store('nbc-lang')||'hy';
+const plural=(n,f)=>{n=Math.abs(parseFloat(n.replace(/ /g,'')));if(f.length===2)return n===1?f[0]:f[1];const a=n%10,b=n%100;return a===1&&b!==11?f[0]:a>1&&a<5&&(b<12||b>14)?f[1]:f[2]};
+function tr(s){if(!AR.test(s))return s;const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),nums=m[2].match(NUM)||[],k=m[2].replace(NUM,'#').replace(/\s+/g,' '),d=DICT[k];
+ if(!d)MISS.add(k);if(LANG==='hy'||!d)return s;let i=0;
+ return m[1]+d[LANG==='ru'?0:1].replace(/#(\s*)(?:\{([^}]*)\})?/g,(_,g,f)=>{const n=nums[i++]||'';return n+g+(f?plural(n,f.split('|')):'')})+m[3]}
+function translate(root){
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),put=n=>{if(/^(SCRIPT|STYLE)$/.test(n.parentNode&&n.parentNode.nodeName))return;if(AR.test(n.data))ORIG.set(n,n.data);const o=ORIG.get(n);if(o!==undefined){const x=tr(o);if(x!==n.data)n.data=x}};
+ if(root.nodeType===3)return put(root);let n;while(n=w.nextNode())put(n);
+ if(root.querySelectorAll)[root,...root.querySelectorAll('[aria-label]')].forEach(e=>{const a=e.getAttribute&&e.getAttribute('aria-label');if(!a||e.dataset.lang)return;if(AR.test(a))ORIG.set(e,a);const o=ORIG.get(e);if(o)e.setAttribute('aria-label',tr(o))})}
+new MutationObserver(l=>{if(LANG!=='hy')l.forEach(m=>m.addedNodes.forEach(translate))}).observe(document.body,{childList:true,subtree:true});
+function setLang(l){LANG=l;store('nbc-lang',l);document.documentElement.lang=l;document.title='Next Best Conversation ('+{hy:'կոնցեպտի դեմո',ru:'демо концепта',en:'concept demo'}[l]+')';translate(document.body);render()}
+const bulk=()=>{const o=runDay();return `<b>${sp(N)} հաճախորդի դեպքում՝</b> ${sp(o.app)} հաղորդագրություն, ${sp(o.need)} զանգի կարիք`};
+function brDraw(f){render();const e=$(f);if(e)e.focus({preventScroll:true})}
+function render(){if(S.tab==='admin'&&!authed)S.tab='login';if(S.tab==='login'&&authed)S.tab='admin';
+ const i=PG.findIndex(p=>p[0]===S.tab),nx=i<0?null:PG[i+1],pg=PG[i]||EXTRA[S.tab];$('#ttl').textContent=pg[2];$('#sub').textContent=pg[3];
+ $('#auth').innerHTML=authed?'<button data-tab="admin">Կարգավորումներ</button><button data-adm="out">Դուրս գալ</button>':'<button data-tab="login">Մուտք</button>';
+ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG));
+ $('#app').innerHTML={problem,branch,idea,day,today,rules,results,pilot:pilotPage,login,admin}[S.tab]()+(nx?`<div class="nextp"><button class="btn" data-tab="${nx[0]}">Հաջորդը՝ <span>${nx[1]}</span></button></div>`:'');if(S.tab==='branch')$('#brq').value=BR.q;document.querySelectorAll('nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab))}
+function act(a){const c=S.clients.find(x=>x.id===S.sel),d=decide(c);
+ if((a==='yes'||a==='no')&&d.win){const x=d.win.x;c.last=0;
+  if(a==='yes'){S.yes++;c.cv=c.cv.filter(y=>y!==x);c.done='Համաձայնել է. <span>'+d.win.t.name+'</span>'}
+  else{S.no++;x.p=Math.round(x.p*.7);x.wait=d.win.t.service?2:30;c.done='Պատասխանել է «ոչ հիմա»'}}
+ if(a==='reset')BR={q:'',id:null,ok:false,served:false};
+ if(a==='reset')S={...S,day:1,sel:2,view:null,clients:fresh(),rules:{...D},yes:0,no:0};
+ if(a==='next'){S.day++;S.view=null;S.clients.forEach(c=>{if(decide(c).win)c.last=0;c.last++;c.done=null;
+  c.cv.forEach(x=>{if(x.wait)x.wait--;if(x.k==='dep')x.n--;if(x.k==='pay')x.n++});c.cv=c.cv.filter(x=>!(x.k==='dep'&&x.n<0))})}
+ render()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){S.tab=d.tab;history.replaceState(null,'','#'+d.tab);render();scrollTo(0,0)}
+ else if(d.sel){S.sel=+d.sel;S.view=null;render();$(`[data-sel="${d.sel}"]`).focus({preventScroll:true})}
+ else if(d.view){S.view=d.view;render()}else if(d.act)act(d.act)
+ else if(d.lang)setLang(d.lang)
+ else if(d.br){BR={...BR,id:+d.br,ok:false,served:false};brDraw('[data-brs]')}
+ else if(d.brx){const c=S.clients[d.brx-1];BR={q:tr(c.name),id:null,ok:false,served:false};brDraw('#hits .row')}
+ else if(d.brs==='ok'||d.brs==='served'){BR[d.brs]=true;brDraw(d.brs==='ok'?'[data-brs=served]':'[data-brs=yes],[data-brs=next]')}
+ else if(d.brs==='yes'||d.brs==='no'){S.sel=BR.id;act(d.brs);brDraw('[data-brs=next]')}
+ else if(d.brs==='next'){BR={q:'',id:null,ok:false,served:false};brDraw('#brq')}
+ else if(d.emp){who=+d.emp;render();$(`[data-emp="${who}"]`).focus({preventScroll:true})}
+ else if(d.adm==='out'){authed=false;try{sessionStorage.removeItem('nbc-auth')}catch(e){}S.tab='problem';history.replaceState(null,'','#problem');render()}
+ else if(d.adm==='def'){const e=STAFF.find(x=>x.id===who);Object.assign(e,byRole(e.role));saveStaff();render()}});
+document.addEventListener('submit',e=>{e.preventDefault();if($('#lu').value.trim()==='admin'&&$('#lp').value==='admin'){authed=true;try{sessionStorage.setItem('nbc-auth','1')}catch(x){}S.tab='admin';history.replaceState(null,'','#admin');render()}else{$('#lerr').textContent='Մուտքանունը կամ գաղտնաբառը սխալ է';$('#lp').value='';$('#lp').focus()}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(d.rule){S.rules[d.rule]=+t.value;t.parentNode.querySelector('output').textContent=t.value+d.u;$('#effect').innerHTML=effect()}
+ if(t.id==='cap'){cap=+t.value;$('#capV').textContent=cap+' զանգ';$('#capA').innerHTML=capOut()}
+ if(d.switch){S.rules[d.switch]=t.checked;$('#effect').innerHTML=effect()}
+ if(t.id==='brq'){BR.q=t.value;$('#hits').innerHTML=hits()}
+ if(d.calc){calc[d.calc]=Math.max(0,+t.value||0);$('#calcOut').innerHTML=calcOut()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset,m=authed&&S.tab==='admin'&&STAFF.find(x=>x.id===who);
+ if(m){const tog=(a,k)=>t.checked?[...new Set([...a,k])]:a.filter(x=>x!==k);
+  if(d.perm)m.perm=tog(m.perm,d.perm);if(d.topic)m.topics=tog(m.topics,d.topic);
+  if(t.id==='ecalls'){m.calls=Math.max(0,Math.min(200,Math.round(+t.value||0)));t.value=m.calls}
+  if(t.id==='erole')Object.assign(m,byRole(t.value));if(d.empOn)m.on=t.checked;
+  saveStaff();$('#capL').textContent=capLine();if(t.id==='erole'||d.empOn){const f=t.id?'#erole':'[data-emp-on]';render();$(f).focus()}}
+ if(e.target.dataset.rule||e.target.dataset.switch)$('#bulk').innerHTML=bulk()});
+document.addEventListener('mousemove',e=>{const b=e.target.closest('[data-tip]'),t=$('#tip');t.style.display=b?'block':'none';if(b){t.innerHTML=b.dataset.tip.split('|').map(x=>`<span>${x}</span>`).join(' · ');t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=e.clientY+14+'px'}});
+if([...PG.map(p=>p[0]),'login','admin'].includes(location.hash.slice(1)))S.tab=location.hash.slice(1);
+setLang(LANG);
+</script>
+</body>
+</html>
